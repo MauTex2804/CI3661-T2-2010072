@@ -1,0 +1,113 @@
+Herramientas de IA usadas: Para esta tarea ninguna.
+
+================================================================================
+Problema 1(c): Ciclos en prelaciones
+================================================================================
+
+- ¿Qué pasa con prelacion_total(ma1111, X) si se piden todas las respuestas con ;?
+  Prolog entra en un bucle infinito. Al agregar prela(ci4721, ma1111), se crea
+  un ciclo: ma1111 -> ... -> ci4721 -> ma1111 -> ... El backtracking en
+  profundidad nunca termina porque siempre hay una nueva rama que explorar.
+
+- ¿Y con prelacion_total(ci3661, ma1111)?
+  También se cuelga por la misma razón: el ciclo permite generar
+  caminos infinitos que pasan por ma1111 una y otra vez.
+
+- ¿Cambia algo si inviertes el orden de las dos cláusulas de prelacion_total?
+  Sí, si pongo primero la cláusula recursiva, cualquier consulta se cuelga
+  inmediatamente porque se intenta recursión por la izquierda antes de encontrar
+  la base. El árbol de búsqueda se expande infinitamente sin consumir nada.
+
+- ¿Y si inviertes el orden de los objetivos en la cláusula recursiva?
+  Si pongo prelacion_total(C, B) antes de prela(A, C), también se produce
+  recursión por la izquierda: la llamada recursiva ocurre antes de ligar C,
+  así que Prolog se cuelga de inmediato.
+
+================================================================================
+Problema 2(c): Respuestas de aplazado(kyoko)
+================================================================================
+
+aplazado(kyoko) responde 2 veces (con ;):
+  1. kyoko tiene 35 en ma1111 (< 50).
+  2. kyoko tiene 48 en ci3725 (< 50).
+
+No es un error: el predicado pide "alguna materia aplazada" y kyoko tiene
+dos materias con nota menor a 50. Prolog da una solución por cada materia
+que cumple la condición.
+
+================================================================================
+Problema 2(e): Companeros
+================================================================================
+
+companeros(madoka, homura) tiene éxito más de una vez porque comparten más
+de una materia: ci2613 y ci3661. Por cada materia compartida, Prolog encuentra
+una solución.
+
+- ¿Qué pasa si E1 \== E2 va al principio de la regla?
+  La consulta companeros(X, Y) falla siempre. Al inicio X e Y son variables
+  libres, y X \== Y es falso (una variable no es distinta de otra variable
+  libre). Al final, ambas ya están ligadas a estudiantes concretos y la
+  comparación funciona correctamente.
+
+================================================================================
+Problema 3(c): Tabla de modos
+================================================================================
+
+D = [2, 0, 1, 0, 0, 7, 2].
+Compresión de D: comprimir(D, C) -> C = [2-1, 0-1, 1-1, 0-2, 7-1, 2-1].
+
+--- comprimir/2 ---
+
+Modo (+,+):
+?- comprimir([2,0,1,0,0,7,2], C).
+C = [2-1, 0-1, 1-1, 0-2, 7-1, 2-1].
+Explicación: ambos argumentos instanciados, funciona correctamente.
+
+Modo (+,-):
+?- comprimir([2,0,1,0,0,7,2], C).
+C = [2-1, 0-1, 1-1, 0-2, 7-1, 2-1].
+Explicación: la lista de entrada está instanciada, C se liga a la compresión.
+
+Modo (-,+):
+?- comprimir(L, [2-1, 0-1, 1-1, 0-2, 7-1, 2-1]).
+L = [2,0,1,0,0,7,2].
+Explicación: funciona porque comprimir es reversible en este caso.
+
+Modo (-,-):
+?- comprimir(L, C).
+L = [], C = [] ;
+L = [_], C = [_-1] ;
+... (genera infinitas soluciones, no termina).
+Explicación: ambas variables libres, Prolog genera listas cada vez más
+largas sin terminar.
+
+--- expandir/2 ---
+
+Modo (+,+):
+?- expandir([2-1, 0-1, 1-1, 0-2, 7-1, 2-1], L).
+L = [2,0,1,0,0,7,2].
+
+Modo (+,-):
+?- expandir([2-1, 0-1, 1-1, 0-2, 7-1, 2-1], L).
+L = [2,0,1,0,0,7,2].
+
+Modo (-,+):
+?- expandir(C, [2,0,1,0,0,7,2]).
+C = [2-1, 0-1, 1-1, 0-2, 7-1, 2-1].
+Explicación: funciona porque la lista de salida guía la construcción.
+
+Modo (-,-):
+?- expandir(C, L).
+No termina (genera infinitas listas).
+
+======================================================
+ Párrafo final
+======================================================
+
+¿Se puede escribir un solo predicado que funcione bien en (+,-) y (-,+)?
+Sí. En mi caso, comprimir ya funciona en ambos modos porque la estructura
+de la lista comprimida es determinista. Expandir también funciona en ambos
+modos porque la cantidad positiva guía la generación. Sin embargo, en (-,-)
+ambos se cuelgan. Para que funcione en todos los modos habría que agregar
+restricciones de tamaño o usar predicados con aridad extra que controlen la
+longitud.
